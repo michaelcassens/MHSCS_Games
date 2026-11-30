@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Montana High School Championship Series</title><meta name="description" content="Standings, schedules and results for the Montana High School Championship Series esports league.">
-<link rel="icon" href="/logo.svg"><link rel="stylesheet" href="/style.css"></head><body>
+<link rel="icon" href="/logo.png"><link rel="stylesheet" href="/style.css"></head><body>
 <header class="top"><span id="logo"></span><h1 id="name">Montana High School Championship Series</h1><nav class="links" aria-label="Main"><a href="/schools">Schools</a><a href="/signup">Sign up</a><a href="/school">School login</a><a href="/embed-help">Embed &amp; share</a></nav></header>
 <main>
 <div class="tabs" id="titles" role="tablist" aria-label="Title"></div>
@@ -41,6 +41,6 @@ $('#shareImg').onclick=()=>{const c=document.createElement('canvas');c.width=c.h
  if(!top.length){x.fillText('Season starting soon',60,330)}
  top.forEach((r,i)=>{const y=290+i*85;x.fillStyle=i%2?'#0f2d52':'#12355f';x.fillRect(50,y-48,980,76);x.fillStyle='#f2b705';x.fillText(i+1,70,y);x.fillStyle='#fff';x.fillText((r.name.length>26?r.name.slice(0,25)+'…':r.name),130,y);x.textAlign='right';x.fillText(r.w+'-'+r.l,900,y);x.fillStyle='#2fd1c5';x.fillText(r.pts+' pts',1010,y);x.textAlign='left'});
  x.fillStyle='#9fb0cc';x.font='28px sans-serif';x.fillText(location.host,60,1030);
- const img=new Image();img.onload=()=>{x.drawImage(img,950,40,90,90);fin()};img.onerror=fin;img.src='/logo.svg';
+ const img=new Image();img.onload=()=>{x.drawImage(img,950,40,90,90);fin()};img.onerror=fin;img.src='/logo.png';
  function fin(){c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=title+'-standings.png';a.click()})}};
 </script></body></html>
