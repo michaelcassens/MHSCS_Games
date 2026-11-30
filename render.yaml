@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: mhscs-league
+    runtime: node
+    buildCommand: echo "no build step"
+    startCommand: node server.js
+    healthCheckPath: /healthz
+    plan: starter            # persistent disk needs a paid plan
+    envVars:
+      - key: DATA_DIR
+        value: /data
+      - key: TRUST_PROXY
+        value: "1"
+      - key: ADMIN_PIN
+        sync: false
+    disk:
+      name: mhscs-data
+      mountPath: /data
+      sizeGB: 2

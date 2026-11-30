@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MHSCS widget</title><link rel="stylesheet" href="/style.css">
+<style>body{background:transparent}main{padding:8px;max-width:none}.card{margin:0}</style></head><body><main><div class="card" id="w">Loading…</div></main>
+<script src="/common.js"></script><script>
+// ?title=valorant&view=standings|schedule  (&school=<school name filter>)
+const p=new URLSearchParams(location.search),title=p.get('title')||'valorant',view=p.get('view')||'standings',school=p.get('school');
+(async()=>{try{
+ if(view=='schedule'){let ms=(await api('/api/public/schedule?title='+title)).matches;if(school)ms=ms.filter(m=>m.home.school==school||m.away.school==school);
+  $('#w').innerHTML=`<div class="tw"><table><thead><tr><th>Wk</th><th>Date</th><th>Match</th><th class="n">Score</th></tr></thead><tbody>${ms.map(m=>`<tr><td>${m.week}</td><td>${fmtDate(m.date)}</td><td>${esc(m.home.name)} vs ${esc(m.away.name)}</td><td class="n">${m.homeScore==null?'–':m.homeScore+'–'+m.awayScore}</td></tr>`).join('')}</tbody></table></div>`}
+ else{let r=(await api('/api/public/standings?title='+title)).standings;
+  $('#w').innerHTML=`<div class="tw"><table><thead><tr><th>#</th><th>Team</th><th class="n">W</th><th class="n">L</th><th class="n">Pts</th></tr></thead><tbody>${r.map((x,i)=>`<tr${school&&x.school==school?' style="font-weight:700"':''}><td>${i+1}</td><td>${esc(x.name)}</td><td class="n">${x.w}</td><td class="n">${x.l}</td><td class="n">${x.pts}</td></tr>`).join('')}</tbody></table></div>`}
+ $('#w').insertAdjacentHTML('beforeend','<p class="mut"><a href="/?title='+encodeURIComponent(title)+'" target="_top">Full league page</a></p>');
+}catch(e){$('#w').textContent='Could not load.'}})();
+</script></body></html>

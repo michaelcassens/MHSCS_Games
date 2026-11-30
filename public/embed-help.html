@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Embed &amp; share</title><link rel="stylesheet" href="/style.css"></head><body>
+<header class="top"><span id="logo"></span><h1>Embed &amp; share your league</h1><nav class="links"><a href="/">League page</a></nav></header><main>
+<section class="card"><h2>Put live standings on your website</h2><p>Paste this where you want the table to appear. It updates itself. Change <code>title</code> to <code>valorant</code>, <code>chess</code>, <code>rocket-league</code>, <code>overwatch-2</code> or <code>smash</code>, and <code>view</code> to <code>standings</code> or <code>schedule</code>. Add <code>&amp;school=Your%20School%20Name</code> to highlight or filter to one school.</p>
+<textarea id="code" rows="3" readonly></textarea><p><label for="t">Preview title</label><select id="t"></select> <label for="v">View</label><select id="v"><option>standings</option><option>schedule</option></select></p><iframe id="pv" title="Preview" style="width:100%;height:340px;border:1px solid var(--line);border-radius:8px"></iframe></section>
+<section class="card"><h2>Pull the data into your own site (JSON / CSV)</h2><p>Public, read-only, no login. Contains team and school names and scores only — never rosters or contact info.</p><pre id="api" style="overflow:auto"></pre></section>
+<section class="card"><h2>Social media</h2><p>On the <a href="/">league page</a>, pick a title and use <b>Download share image</b> for a ready-to-post 1080×1080 standings graphic, or the Share buttons to post a link.</p></section></main>
+<script src="/common.js"></script><script>
+$('#logo').innerHTML=LOGO;const o=location.origin;
+api('/api/public/meta').then(m=>{$('#t').innerHTML=m.titles.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');up()});
+function up(){const u=`${o}/embed?title=${$('#t').value}&view=${$('#v').value}`;$('#code').value=`<iframe src="${u}" title="MHSCS ${$('#t').value} ${$('#v').value}" style="width:100%;height:420px;border:0" loading="lazy"></iframe>`;$('#pv').src=u;
+ $('#api').textContent=`${o}/api/public/standings?title=${$('#t').value}\n${o}/api/public/standings?title=${$('#t').value}&format=csv\n${o}/api/public/schedule?title=${$('#t').value}\n${o}/api/public/meta`}
+$('#t').onchange=$('#v').onchange=up;
+</script></body></html>
