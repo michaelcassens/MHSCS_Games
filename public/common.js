@@ -26,3 +26,9 @@ function sheetToObjects(rows,aliases){if(!rows.length)return[];const head=rows[0
   Object.keys(aliases).forEach((k,n)=>{const i=head.findIndex(h=>aliases[k].includes(h));idx[k]=hasHead?i:n});
   return body.map(r=>{const o={};for(const k in idx)o[k]=idx[k]>=0?String(r[idx[k]]??'').trim():'';return o})}
 const LOGO='<img src="/logo.png" alt="MHSCS" onerror="this.onerror=null;this.src=\'/logo.svg\'">';
+const TI=(id,n=22)=>`<img class="ti" src="/titles/${id}.svg" alt="" width="${n}" height="${n}">`;
+const LG=(url,name,n=28)=>url?`<img class="lg" src="${esc(url)}" alt="" width="${n}" height="${n}">`:`<span class="lg ph" style="width:${n}px;height:${n}px;font-size:${n*.42}px" aria-hidden="true">${esc((name||'?').replace(/[^A-Za-z ]/g,'').split(' ').filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase())}</span>`;
+// Downscale big phone screenshots before upload (max 1600px, JPEG) so uploads are fast on cellular.
+async function shrink(file){if(!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size<900e3)return file;
+  try{const bm=await createImageBitmap(file),k=Math.min(1,1600/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
+   const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));return b&&b.size<file.size?b:file}catch(e){return file}}

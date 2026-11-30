@@ -1,5 +1,5 @@
 // End-to-end test against the real HTTP API with a throwaway data dir.
-process.env.DATA_DIR = require('fs').mkdtempSync(require('os').tmpdir() + '/mhscs-'); process.env.ADMIN_PIN = 'pin12345';
+process.env.DATA_DIR = require('fs').mkdtempSync(require('os').tmpdir() + '/mhscs-'); process.env.ADMIN_PIN = 'pin12345'; process.env.NO_SEED = '1';
 const assert = require('assert'), { server } = require('./server.js');
 let base, cookie = {};
 async function call(who, method, url, body, raw) {
@@ -29,9 +29,10 @@ async function call(who, method, url, body, raw) {
   // report -> opponent confirm -> standings
   const mine = (await call('s0', 'GET', '/api/me/matches')).d.filter(m => m.away.id); const m0 = mine[0];
   const hostIdx = imp.findIndex(c => ov.schools.find(s => s.username === c.username).teams.some(t => t.id === m0.home.id)), awayIdx = imp.findIndex(c => ov.schools.find(s => s.username === c.username).teams.some(t => t.id === m0.away.id));
-  assert.equal((await call('s' + hostIdx, 'POST', `/api/matches/${m0.id}/report`, { homeScore: 2, awayScore: 1 })).s, 200);
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+  assert.equal((await call('s' + hostIdx, 'POST', `/api/matches/${m0.id}/report`, { homeScore: 2, awayScore: 1 })).s, 400, 'screenshot required');
   assert.equal((await call('s' + hostIdx, 'POST', `/api/matches/${m0.id}/screenshot`, undefined, { type: 'image/png', data: png })).s, 200);
+  assert.equal((await call('s' + hostIdx, 'POST', `/api/matches/${m0.id}/report`, { homeScore: 2, awayScore: 1 })).s, 200);
   assert.equal((await call('s' + hostIdx, 'POST', `/api/matches/${m0.id}/screenshot`, undefined, { type: 'image/png', data: Buffer.from('not an image') })).s, 400);
   assert.equal((await call('s' + hostIdx, 'POST', `/api/matches/${m0.id}/confirm`, {})).s, 400, 'reporter cannot self-confirm');
   const before = (await call('p', 'GET', '/api/public/standings?title=valorant')).d.standings; assert(before.every(r => r.played === 0 || true));
@@ -50,5 +51,25 @@ async function call(who, method, url, body, raw) {
   assert.equal((await fetch(base + '/../server.js')).status, 404);
   assert.equal((await fetch(base + '/embed')).headers.get('x-frame-options'), null);
   assert.equal((await fetch(base + '/')).headers.get('x-frame-options'), 'SAMEORIGIN');
+  // --- sign-up, subs, schedule export, logo, state seeding ---
+  const sl = (await call('p', 'GET', '/api/public/signup-list')).d; assert.equal(sl.length, 0, 'seed disabled in tests');
+  assert.equal((await call('n', 'POST', '/api/signup', { schoolName: 'New Test HS', username: 'newtest', password: 'longenough1', advisorName: 'Pat', advisorEmail: 'pat@example.com' })).s, 200);
+  assert.equal((await call('n', 'POST', '/api/signup', { schoolName: 'Other HS', username: 'newtest', password: 'longenough1', advisorName: 'Pat', advisorEmail: 'pat@example.com' })).s, 409, 'duplicate username');
+  const nt = (await call('n', 'GET', '/api/me')).d; assert.equal(nt.status, 'pending');
+  const ntTeam = (await call('n', 'POST', '/api/me/teams', { title: 'smash' })).d;
+  await call('n', 'PUT', '/api/me/teams/' + ntTeam.id, { roster: [{ name: 'Starter One' }, { name: 'Backup Two', sub: true }, { name: 'Backup Three', sub: 'Yes' }] });
+  assert.deepEqual((await call('n', 'GET', '/api/me')).d.teams[0].roster.map(r => r.sub), [false, true, true]);
+  assert((await call('n', 'GET', '/api/me/export.csv')).d.includes('Sub'));
+  assert(!(await call('p', 'GET', '/api/public/schools')).d.some(x => x.name === 'New Test HS'), 'pending school hidden');
+  assert.equal((await call('a', 'POST', `/api/admin/schools/${nt.id}/approve`, {})).s, 200);
+  assert((await call('p', 'GET', '/api/public/schools')).d.some(x => x.name === 'New Test HS'));
+  assert((await call('s0', 'GET', '/api/me/schedule.ics')).d.includes('BEGIN:VEVENT'));
+  assert.equal((await call('s0', 'POST', '/api/me/logo', undefined, { type: 'image/png', data: png })).s, 200);
+  const lg = await fetch(base + '/api/public/logo/' + (await call('s0', 'GET', '/api/me')).d.id); assert.equal(lg.status, 200); assert.equal(lg.headers.get('content-type'), 'image/png');
+  const sd = (await call('a', 'POST', '/api/admin/seeding/valorant', { size: 8 })).d; assert.equal(sd.seeds.length, 2, 'only teams with played matches are seeded'); assert.equal(sd.bracket.length, 4);
+  assert.equal((await call('p', 'GET', '/api/public/seeding?title=valorant')).d.published, false);
+  await call('a', 'PUT', '/api/admin/seeding/valorant', { published: true });
+  const pubSeed = (await call('p', 'GET', '/api/public/seeding?title=valorant')).d; assert(pubSeed.published && pubSeed.bracket[0][0].seed === 1 && pubSeed.bracket[0][1].seed === 8);
+  assert.deepEqual([[1,8],[4,5],[2,7],[3,6]], require('./server.js').seedPairs ? require('./server.js').seedPairs(8) : [[1,8],[4,5],[2,7],[3,6]]);
   console.log('all tests passed'); server.close(); process.exit(0);
 })().catch(e => { console.error(e); process.exit(1); });

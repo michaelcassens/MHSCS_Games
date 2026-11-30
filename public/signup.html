@@ -1,0 +1,17 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>School sign-up · MHSCS</title><link rel="icon" href="/logo.svg"><link rel="stylesheet" href="/style.css"></head><body>
+<header class="top"><span id="logo"></span><h1>School sign-up</h1><nav class="links"><a href="/">Standings</a><a href="/school">Already registered? Log in</a></nav></header><main style="max-width:620px">
+<form class="card" id="f"><h2>Register your school</h2>
+<ol class="steps"><li>Find your school and tell us who the advisor is.</li><li>Choose a username and password.</li><li>Then log in to pick your titles, add teams, and upload rosters.</li></ol>
+<label for="sc">Your school</label><select id="sc" required><option value="">Loading…</option></select>
+<div id="newBox" class="hidden"><label for="nn">School name</label><input id="nn" maxlength="100"><label for="nc">City</label><input id="nc" maxlength="60"></div>
+<div class="row"><div><label for="an">Advisor name</label><input id="an" required autocomplete="name"></div><div><label for="ae">Advisor email</label><input id="ae" type="email" required autocomplete="email"></div></div>
+<label for="ap">Advisor phone (optional)</label><input id="ap" type="tel" autocomplete="tel">
+<div class="row"><div><label for="un">Username</label><input id="un" required autocomplete="username" pattern="[a-zA-Z0-9_.\-]{3,30}"></div><div><label for="pw">Password (8+ characters)</label><input id="pw" type="password" required minlength="8" autocomplete="new-password"></div></div>
+<p><button class="pri">Create account</button></p><div id="m"></div>
+<p class="mut">One login per school — share it with your co-advisors. A league admin approves new accounts before your teams appear in the schedule.</p></form></main>
+<script src="/common.js"></script><script>
+$('#logo').innerHTML=LOGO;
+api('/api/public/signup-list').then(l=>{$('#sc').innerHTML='<option value="">Choose your school…</option>'+l.map(s=>`<option value="${s.id}">${esc(s.name)}${s.city?' — '+esc(s.city):''}</option>`).join('')+'<option value="new">My school isn’t listed</option>'});
+$('#sc').onchange=()=>$('#newBox').classList.toggle('hidden',$('#sc').value!='new');
+$('#f').onsubmit=async e=>{e.preventDefault();const v=$('#sc').value;try{await api('/api/signup',{json:{schoolId:v=='new'?null:v,schoolName:$('#nn').value,city:$('#nc').value,advisorName:$('#an').value,advisorEmail:$('#ae').value,advisorPhone:$('#ap').value,username:$('#un').value,password:$('#pw').value}});location.href='/school'}catch(x){flash($('#m'),x.message,1)}};
+</script></body></html>
