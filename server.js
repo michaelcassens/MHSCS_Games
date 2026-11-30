@@ -26,6 +26,8 @@ try { db = Object.assign(db, JSON.parse(fs.readFileSync(DB_FILE, 'utf8'))); } ca
 if (!Object.keys(db.schools).length && !process.env.NO_SEED) {
   try { for (const r of JSON.parse(fs.readFileSync(path.join(__dirname, 'schools-seed.json'), 'utf8'))) { const id = crypto.randomBytes(6).toString('hex'); db.schools[id] = { id, name: r.name, city: r.city || '', username: null, status: 'unclaimed', advisor: { name: '', email: '', phone: '' }, contacts: [], titles: [], teams: [] }; } } catch (e) {}
 }
+// Attach bundled school logos (from schools-seed.json) to matching schools, including on an existing database.
+try { const seedList = JSON.parse(fs.readFileSync(path.join(__dirname, 'schools-seed.json'), 'utf8')); for (const r of seedList) { if (!r.logo) continue; const sc = Object.values(db.schools).find(x => x.name.toLowerCase() === r.name.toLowerCase()); if (sc && !sc.seedLogo) sc.seedLogo = r.logo; } } catch (e) {}
 db.seeding = db.seeding || {};
 let saveT = null;
 function save() { clearTimeout(saveT); saveT = setTimeout(() => { const t = DB_FILE + '.tmp'; fs.writeFileSync(t, JSON.stringify(db)); fs.renameSync(t, DB_FILE); }, 50); }
@@ -58,7 +60,7 @@ function startSession(res, data) {
 
 // ---------- domain ----------
 function findTeam(id) { for (const s of Object.values(db.schools)) { const t = s.teams.find(t => t.id === id); if (t) return { team: t, school: s }; } return null; }
-const logoUrl = s => s.logoExt ? `/api/public/logo/${s.id}?v=${s.logoV}` : null;
+const logoUrl = s => s.logoExt ? `/api/public/logo/${s.id}?v=${s.logoV}` : (s.seedLogo || null);
 const approved = s => s.status === 'approved';
 const teamLabel = id => { const f = findTeam(id); return f ? { id, name: f.team.name, school: f.school.name, schoolId: f.school.id, logo: logoUrl(f.school) } : { id, name: 'TBD', school: '' }; };
 

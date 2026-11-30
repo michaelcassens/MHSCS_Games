@@ -34,13 +34,13 @@ $('#shareX').onclick=()=>open('https://twitter.com/intent/tweet?text='+encodeURI
 $('#shareFb').onclick=()=>open('https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(pageUrl()));
 // Social share image: draws top standings on a canvas and downloads a 1080x1080 PNG (works for Instagram, X, Facebook).
 $('#shareImg').onclick=()=>{const c=document.createElement('canvas');c.width=c.height=1080;const x=c.getContext('2d');
- x.fillStyle='#0b2545';x.fillRect(0,0,1080,1080);x.fillStyle='#13a89e';x.fillRect(0,0,1080,14);
- const t=meta.titles.find(z=>z.id==title);x.fillStyle='#f2b705';x.font='700 34px sans-serif';x.fillText((meta.leagueName+' · '+meta.season).toUpperCase().slice(0,52),60,100);
+ x.fillStyle='#5a1229';x.fillRect(0,0,1080,1080);x.fillStyle='#f4a51c';x.fillRect(0,0,1080,14);
+ const t=meta.titles.find(z=>z.id==title);x.fillStyle='#f4a51c';x.font='700 34px sans-serif';x.fillText((meta.leagueName+' · '+meta.season).toUpperCase(),60,100,840);
  x.fillStyle='#fff';x.font='800 76px sans-serif';x.fillText(t.name+' Standings',60,200);
  const top=stand.slice(0,8);x.font='600 36px sans-serif';
  if(!top.length){x.fillText('Season starting soon',60,330)}
- top.forEach((r,i)=>{const y=290+i*85;x.fillStyle=i%2?'#0f2d52':'#12355f';x.fillRect(50,y-48,980,76);x.fillStyle='#f2b705';x.fillText(i+1,70,y);x.fillStyle='#fff';x.fillText((r.name.length>26?r.name.slice(0,25)+'…':r.name),130,y);x.textAlign='right';x.fillText(r.w+'-'+r.l,900,y);x.fillStyle='#2fd1c5';x.fillText(r.pts+' pts',1010,y);x.textAlign='left'});
- x.fillStyle='#9fb0cc';x.font='28px sans-serif';x.fillText(location.host,60,1030);
- const img=new Image();img.onload=()=>{x.drawImage(img,950,40,90,90);fin()};img.onerror=fin;img.src='/logo.png';
+ top.forEach((r,i)=>{const y=290+i*85;x.fillStyle=i%2?'#6a1a33':'#7b1f3a';x.fillRect(50,y-48,980,76);x.fillStyle='#f4a51c';x.fillText(i+1,70,y);x.fillStyle='#fff';x.fillText((r.name.length>26?r.name.slice(0,25)+'…':r.name),130,y);x.textAlign='right';x.fillText(r.w+'-'+r.l,900,y);x.fillStyle='#ffc24d';x.fillText(r.pts+' pts',1010,y);x.textAlign='left'});
+ x.fillStyle='#e6c3cc';x.font='28px sans-serif';x.fillText(location.host,60,1030);
+ const img=new Image();img.onload=()=>{x.fillStyle='#eef1f8';x.beginPath();x.roundRect(928,34,122,114,16);x.fill();x.drawImage(img,936,40,106,96);fin()};img.onerror=fin;img.src='/logo.png';
  function fin(){c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=title+'-standings.png';a.click()})}};
 </script></body></html>

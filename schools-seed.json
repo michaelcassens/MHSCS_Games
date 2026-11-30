@@ -1,28 +1,124 @@
 [
- {"name":"Alberton Public Schools","city":"Alberton, MT"},
- {"name":"Baker High School","city":"Baker, MT"},
- {"name":"Bigfork High School","city":"Bigfork, MT"},
- {"name":"Broadwater High School","city":"Townsend, MT"},
- {"name":"Charles M. Russell High School","city":"Great Falls, MT"},
- {"name":"Colstrip High School","city":""},
- {"name":"Conrad High School","city":""},
- {"name":"Cut Bank High School","city":""},
- {"name":"East Helena High School","city":"East Helena, MT"},
- {"name":"Great Falls High School","city":"Great Falls, MT"},
- {"name":"Hamilton High School","city":""},
- {"name":"Hardin-Central C-2 Schools","city":""},
- {"name":"Harlem High School","city":""},
- {"name":"Heart Butte","city":""},
- {"name":"Hellgate High School","city":"Missoula, MT"},
- {"name":"Learning With Meaning Inc.","city":"Missoula, MT"},
- {"name":"Loyola Sacred Heart","city":"Missoula, MT"},
- {"name":"Malta High School","city":""},
- {"name":"Powell County High School","city":""},
- {"name":"Ronan High School","city":""},
- {"name":"Sentinel High School","city":"Missoula, MT"},
- {"name":"Shelby High School","city":"Shelby, MT"},
- {"name":"Sidney High School","city":"Sidney, MT"},
- {"name":"St. Regis High School","city":""},
- {"name":"Valier High School","city":"Valier, MT"},
- {"name":"Whitehall High School","city":""}
+ {
+  "name": "Alberton Public Schools",
+  "city": "Alberton, MT",
+  "logo": "/school-logos/alberton.png"
+ },
+ {
+  "name": "Baker High School",
+  "city": "Baker, MT",
+  "logo": "/school-logos/baker.png"
+ },
+ {
+  "name": "Bigfork High School",
+  "city": "Bigfork, MT"
+ },
+ {
+  "name": "Broadwater High School",
+  "city": "Townsend, MT",
+  "logo": "/school-logos/broadwater.png"
+ },
+ {
+  "name": "Charles M. Russell High School",
+  "city": "Great Falls, MT"
+ },
+ {
+  "name": "Colstrip High School",
+  "city": "",
+  "logo": "/school-logos/colstrip.png"
+ },
+ {
+  "name": "Conrad High School",
+  "city": "",
+  "logo": "/school-logos/conrad.png"
+ },
+ {
+  "name": "Cut Bank High School",
+  "city": "",
+  "logo": "/school-logos/cut-bank.png"
+ },
+ {
+  "name": "East Helena High School",
+  "city": "East Helena, MT",
+  "logo": "/school-logos/east-helena.png"
+ },
+ {
+  "name": "Great Falls High School",
+  "city": "Great Falls, MT",
+  "logo": "/school-logos/great-falls.png"
+ },
+ {
+  "name": "Hamilton High School",
+  "city": ""
+ },
+ {
+  "name": "Hardin-Central C-2 Schools",
+  "city": "",
+  "logo": "/school-logos/hardin-central.png"
+ },
+ {
+  "name": "Harlem High School",
+  "city": "",
+  "logo": "/school-logos/harlem.png"
+ },
+ {
+  "name": "Heart Butte",
+  "city": ""
+ },
+ {
+  "name": "Hellgate High School",
+  "city": "Missoula, MT"
+ },
+ {
+  "name": "Learning With Meaning Inc.",
+  "city": "Missoula, MT"
+ },
+ {
+  "name": "Loyola Sacred Heart",
+  "city": "Missoula, MT",
+  "logo": "/school-logos/loyola-sacred-heart.png"
+ },
+ {
+  "name": "Malta High School",
+  "city": "",
+  "logo": "/school-logos/malta.png"
+ },
+ {
+  "name": "Powell County High School",
+  "city": "",
+  "logo": "/school-logos/powell-county.png"
+ },
+ {
+  "name": "Ronan High School",
+  "city": ""
+ },
+ {
+  "name": "Sentinel High School",
+  "city": "Missoula, MT",
+  "logo": "/school-logos/sentinel.png"
+ },
+ {
+  "name": "Shelby High School",
+  "city": "Shelby, MT",
+  "logo": "/school-logos/shelby.png"
+ },
+ {
+  "name": "Sidney High School",
+  "city": "Sidney, MT",
+  "logo": "/school-logos/sidney.png"
+ },
+ {
+  "name": "St. Regis High School",
+  "city": "",
+  "logo": "/school-logos/st-regis.png"
+ },
+ {
+  "name": "Valier High School",
+  "city": "Valier, MT"
+ },
+ {
+  "name": "Whitehall High School",
+  "city": "",
+  "logo": "/school-logos/whitehall.png"
+ }
 ]
