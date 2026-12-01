@@ -18,6 +18,17 @@ Pages: `/` public standings · `/school` school portal · `/admin` league admin 
 4. When registration closes, **Generate** a bracket per title. Teams are split into pods of ≤8, round-robin, one match a week; small pods repeat pairings to fill the season.
 5. Schools upload screenshots and submit scores; the opponent confirms/disputes; unanswered reports auto-confirm after N hours; admin can override.
 
+## Teams and results by title
+| Title | Starters | Result entry |
+|---|---|---|
+| Valorant | 6 | Win/loss, optional score |
+| Chess | 2 | Win / draw / loss only |
+| Rocket League | 3 | Score required |
+| Overwatch 2 | 5 | Win/loss, optional score |
+| Smash | 3 | Win/loss, optional score |
+
+Each team sets its starting lineup first, then adds up to 8 subs and can swap a sub into the lineup at any time. Sizes and scoring styles live in `TITLES` at the top of `server.js`.
+
 ## Logo
 Drop the official logo at `public/logo.png` (falls back to the placeholder `public/logo.svg`; also replace `logo.svg` for the share image).
 

@@ -32,7 +32,7 @@ async function call(who, method, url, body, raw) {
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
   assert.equal((await call('s' + hostIdx, 'POST', `/api/matches/${m0.id}/report`, { homeScore: 2, awayScore: 1 })).s, 400, 'screenshot required');
   assert.equal((await call('s' + hostIdx, 'POST', `/api/matches/${m0.id}/screenshot`, undefined, { type: 'image/png', data: png })).s, 200);
-  assert.equal((await call('s' + hostIdx, 'POST', `/api/matches/${m0.id}/report`, { homeScore: 2, awayScore: 1 })).s, 200);
+  assert.equal((await call('s' + hostIdx, 'POST', `/api/matches/${m0.id}/report`, { homeScore: 2, awayScore: 1, scored: true })).s, 200);
   assert.equal((await call('s' + hostIdx, 'POST', `/api/matches/${m0.id}/screenshot`, undefined, { type: 'image/png', data: Buffer.from('not an image') })).s, 400);
   assert.equal((await call('s' + hostIdx, 'POST', `/api/matches/${m0.id}/confirm`, {})).s, 400, 'reporter cannot self-confirm');
   const before = (await call('p', 'GET', '/api/public/standings?title=valorant')).d.standings; assert(before.every(r => r.played === 0 || true));
@@ -71,5 +71,30 @@ async function call(who, method, url, body, raw) {
   await call('a', 'PUT', '/api/admin/seeding/valorant', { published: true });
   const pubSeed = (await call('p', 'GET', '/api/public/seeding?title=valorant')).d; assert(pubSeed.published && pubSeed.bracket[0][0].seed === 1 && pubSeed.bracket[0][1].seed === 8);
   assert.deepEqual([[1,8],[4,5],[2,7],[3,6]], require('./server.js').seedPairs ? require('./server.js').seedPairs(8) : [[1,8],[4,5],[2,7],[3,6]]);
+  // --- lineup sizes + per-title result rules ---
+  const roster = n => Array.from({ length: n }, (_, i) => ({ name: 'P' + i }));
+  const tm = (await call('s1', 'GET', '/api/me')).d.teams[0];
+  assert.equal((await call('s1', 'PUT', '/api/me/teams/' + tm.id, { roster: roster(7) })).s, 400, 'valorant max 6 starters');
+  assert.equal((await call('s1', 'PUT', '/api/me/teams/' + tm.id, { roster: roster(6).concat([{ name: 'Sub', sub: true }]) })).s, 200, '6 starters + sub ok');
+  assert.equal((await call('s1', 'PUT', '/api/me/teams/' + tm.id, { roster: roster(6).concat(Array.from({ length: 9 }, () => ({ name: 'S', sub: true }))) })).s, 400, 'max 8 subs');
+  const titlesApi = (await call('p', 'GET', '/api/titles')).d; assert.deepEqual(Object.fromEntries(titlesApi.map(t => [t.id, t.teamSize])), { valorant: 6, chess: 2, 'rocket-league': 3, 'overwatch-2': 5, smash: 3 });
+  // build tiny schedules for chess + rocket league + overwatch and report through them
+  for (const w of ['s0', 's1']) for (const t of ['chess', 'rocket-league', 'overwatch-2']) { await call(w, 'PUT', '/api/me/titles', { titles: ['valorant', 'chess', 'rocket-league', 'overwatch-2'] }); await call(w, 'POST', '/api/me/teams', { title: t }); }
+  for (const t of ['chess', 'rocket-league', 'overwatch-2']) await call('a', 'POST', '/api/admin/generate/' + t, {});
+  async function tryReport(title, body) {
+    const mm = (await call('s0', 'GET', '/api/me/matches')).d.find(m => m.title === title && m.away.id && m.home.id);
+    const hostW = ['s0', 's1'].find(w => true);
+    const mine = (await call('s0', 'GET', '/api/me')).d.teams.map(t => t.id);
+    const who = mine.includes(mm.home.id) || mine.includes(mm.away.id) ? 's0' : 's1';
+    await call(who, 'POST', `/api/matches/${mm.id}/screenshot`, undefined, { type: 'image/png', data: png });
+    return (await call(who, 'POST', `/api/matches/${mm.id}/report`, body)).s;
+  }
+  assert.equal(await tryReport('chess', { homeScore: 3, awayScore: 1 }), 400, 'chess: win/draw/loss only');
+  assert.equal(await tryReport('chess', { homeScore: 1, awayScore: 1 }), 200, 'chess draw ok');
+  assert.equal(await tryReport('rocket-league', { homeScore: 2, awayScore: 2 }), 400, 'RL no ties');
+  assert.equal(await tryReport('rocket-league', { homeScore: 3, awayScore: 1 }), 200, 'RL score');
+  assert.equal(await tryReport('overwatch-2', { homeScore: 1, awayScore: 1 }), 400, 'OW no draw');
+  assert.equal(await tryReport('overwatch-2', { homeScore: 4, awayScore: 0 }), 400, 'OW score needs scored flag; plain is win/loss');
+  assert.equal(await tryReport('overwatch-2', { homeScore: 1, awayScore: 0 }), 200, 'OW plain win');
   console.log('all tests passed'); server.close(); process.exit(0);
 })().catch(e => { console.error(e); process.exit(1); });

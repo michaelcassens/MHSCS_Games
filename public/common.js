@@ -32,3 +32,6 @@ const LG=(url,name,n=28)=>url?`<img class="lg" src="${esc(url)}" alt="" width="$
 async function shrink(file){if(!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size<900e3)return file;
   try{const bm=await createImageBitmap(file),k=Math.min(1,1600/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
    const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));return b&&b.size<file.size?b:file}catch(e){return file}}
+
+// How to display a match result: win/loss text unless this title records a score.
+const scoreText=(m,sc)=>{if(m.homeScore==null)return'–';const h=m.homeScore,a=m.awayScore;if(sc==='score'||(sc==='optional'&&m.detailed))return h+' – '+a;return h>a?'Home win':a>h?'Away win':'Draw'};

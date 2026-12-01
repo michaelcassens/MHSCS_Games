@@ -10,13 +10,16 @@ let ADMIN_PIN = process.env.ADMIN_PIN;
 if (!ADMIN_PIN) { ADMIN_PIN = crypto.randomBytes(4).toString('hex'); console.log('No ADMIN_PIN set. Temporary admin PIN for this run: ' + ADMIN_PIN); }
 fs.mkdirSync(path.join(DATA_DIR, 'uploads'), { recursive: true });
 
+// teamSize = starters on the main roster (subs are extra). scoring: 'result' = win/draw/loss only,
+// 'score' = a score is required, 'optional' = win/loss required with an optional score.
 const TITLES = [
-  { id: 'valorant', name: 'Valorant', teamSize: 5 },
-  { id: 'chess', name: 'Chess', teamSize: 4, note: 'Roster order = board order. Match score = board points.' },
-  { id: 'rocket-league', name: 'Rocket League', teamSize: 3 },
-  { id: 'overwatch-2', name: 'Overwatch 2', teamSize: 5 },
-  { id: 'smash', name: 'Super Smash Bros.', teamSize: 3 },
+  { id: 'valorant', name: 'Valorant', teamSize: 6, scoring: 'optional', scoreLabel: 'rounds / maps' },
+  { id: 'chess', name: 'Chess', teamSize: 2, scoring: 'result', draws: true, note: 'Win, draw or loss only.' },
+  { id: 'rocket-league', name: 'Rocket League', teamSize: 3, scoring: 'score', scoreLabel: 'games or goals' },
+  { id: 'overwatch-2', name: 'Overwatch 2', teamSize: 5, scoring: 'optional', scoreLabel: 'maps' },
+  { id: 'smash', name: 'Super Smash Bros.', teamSize: 3, scoring: 'optional', scoreLabel: 'games or stocks' },
 ];
+const MAX_SUBS = 8;
 const titleOk = t => TITLES.some(x => x.id === t);
 
 // ---------- storage (atomic JSON file) ----------
@@ -71,6 +74,7 @@ function matchStatus(m) {
 function publicMatch(m) {
   const status = matchStatus(m), counted = status === 'confirmed';
   return { id: m.id, title: m.title, group: m.group, week: m.week, date: m.date, status, home: m.home ? teamLabel(m.home) : { name: 'BYE' }, away: m.away ? teamLabel(m.away) : { name: 'BYE' },
+    detailed: !!(m.report && m.report.detailed),
     homeScore: m.report && (counted || status === 'pending') ? m.report.homeScore : null, awayScore: m.report && (counted || status === 'pending') ? m.report.awayScore : null };
 }
 function standings(title) {
@@ -81,7 +85,7 @@ function standings(title) {
     const h = ensure(m.home, m.group), a = ensure(m.away, m.group);
     if (matchStatus(m) !== 'confirmed') continue;
     const { homeScore: hs, awayScore: as } = m.report;
-    h.gf += hs; h.ga += as; a.gf += as; a.ga += hs;
+    if (TITLES.find(x => x.id === title).scoring === 'score') { h.gf += hs; h.ga += as; a.gf += as; a.ga += hs; } else if (hs > as) { h.gf++; a.ga++; } else if (as > hs) { a.gf++; h.ga++; }
     if (hs > as) { h.w++; a.l++; h.pts += 3; } else if (as > hs) { a.w++; h.l++; a.pts += 3; } else { h.t++; a.t++; h.pts++; a.pts++; }
   }
   const out = Object.values(rows).map(r => Object.assign(r, { played: r.w + r.l + r.t, diff: r.gf - r.ga }));
@@ -181,7 +185,7 @@ async function api(req, res, url) {
   // ---- public (safe to embed: no rosters, no contact info) ----
   if (p === '/api/public/meta') { const s = db.settings; return send(res, 200, { leagueName: s.leagueName, season: s.season, weeks: s.weeks, titles: TITLES.map(t => Object.assign({}, t, { teams: Object.values(db.schools).filter(approved).reduce((n, sc) => n + sc.teams.filter(x => x.title === t.id).length, 0), matchDay: s.matchDays[t.id] })) }); }
   if (p === '/api/public/standings') { const t = q.get('title'); if (!titleOk(t)) return fail(res, 400, 'Unknown title'); const rows = standings(t); if (q.get('format') === 'csv') return send(res, 200, toCsv([['Group', 'Team', 'School', 'W', 'L', 'T', 'GF', 'GA', 'Pts']].concat(rows.map(r => [r.group, r.name, r.school, r.w, r.l, r.t, r.gf, r.ga, r.pts]))), 'text/csv', { 'Content-Disposition': `attachment; filename="${t}-standings.csv"` }); return send(res, 200, { title: t, standings: rows }); }
-  if (p === '/api/public/schedule') { const t = q.get('title'); if (!titleOk(t)) return fail(res, 400, 'Unknown title'); return send(res, 200, { title: t, matches: db.matches.filter(m => m.title === t).map(publicMatch).sort((a, b) => a.week - b.week || a.group.localeCompare(b.group)) }); }
+  if (p === '/api/public/schedule') { const t = q.get('title'); if (!titleOk(t)) return fail(res, 400, 'Unknown title'); return send(res, 200, { title: t, scoring: TITLES.find(x => x.id === t).scoring, matches: db.matches.filter(m => m.title === t).map(publicMatch).sort((a, b) => a.week - b.week || a.group.localeCompare(b.group)) }); }
   if (p === '/api/public/schools') return send(res, 200, Object.values(db.schools).filter(s => s.status !== 'pending').map(s => ({ id: s.id, name: s.name, city: s.city, status: s.status, logo: logoUrl(s), titles: s.titles, teams: s.teams.length, players: s.teams.reduce((n, t) => n + t.roster.length, 0) })).sort((a, b) => a.name.localeCompare(b.name)));
   let pm;
   if ((pm = /^\/api\/public\/logo\/(\w+)$/.exec(p))) { const sc = db.schools[pm[1]]; if (!sc || !sc.logoExt) return fail(res, 404, 'No logo'); return send(res, 200, fs.readFileSync(path.join(DATA_DIR, 'uploads', `logo-${sc.id}.${sc.logoExt}`)), sc.logoExt === 'jpg' ? 'image/jpeg' : 'image/' + sc.logoExt, { 'Cache-Control': 'public, max-age=86400', 'Content-Security-Policy': "default-src 'none'" }); }
@@ -303,7 +307,7 @@ async function api(req, res, url) {
     }
     if ((m = /^\/api\/me\/teams\/(\w+)$/.exec(p))) {
       const t = school.teams.find(x => x.id === m[1]); if (!t) return fail(res, 404, 'No such team');
-      if (M === 'PUT') { const b = await readJson(req); if (b.name) t.name = str(b.name, 60); if (b.roster) t.roster = cleanRoster(b.roster); save(); return send(res, 200, t); }
+      if (M === 'PUT') { const b = await readJson(req); if (b.name) t.name = str(b.name, 60); if (b.roster) { const r = cleanRoster(b.roster), T = TITLES.find(x => x.id === t.title), st = r.filter(p => !p.sub).length; if (st > T.teamSize) return fail(res, 400, `${T.name} has ${T.teamSize} starting spots. Move ${st - T.teamSize} to the bench.`); if (r.length - st > MAX_SUBS) return fail(res, 400, `At most ${MAX_SUBS} substitutes per team.`); t.roster = r; } save(); return send(res, 200, t); }
       if (M === 'DELETE') { if (db.matches.some(x => x.home === t.id || x.away === t.id)) return fail(res, 409, 'This team is already on the schedule. Ask the league admin to remove it.'); school.teams = school.teams.filter(x => x !== t); save(); return send(res, 200, { ok: true }); }
     }
     if (p === '/api/me/matches') {
@@ -336,9 +340,13 @@ async function api(req, res, url) {
         if (st === 'confirmed') return fail(res, 409, 'Already confirmed. Contact the league admin to change it.');
         const b = await readJson(req), h = +b.homeScore, a = +b.awayScore;
         if (!(Number.isInteger(h) && Number.isInteger(a) && h >= 0 && a >= 0 && h <= 99 && a <= 99)) return fail(res, 400, 'Enter whole-number scores');
+        const T = TITLES.find(x => x.id === mt.title), detailed = T.scoring === 'score' || (T.scoring === 'optional' && b.scored === true);
+        if (T.scoring === 'result') { const ok = (h === 1 && a === 0) || (h === 0 && a === 1) || (T.draws && h === 1 && a === 1); if (!ok) return fail(res, 400, 'Choose win, draw or loss'); }
+        else if (h === a) return fail(res, 400, 'Matches cannot end tied. Check the scores.');
+        else if (T.scoring === 'optional' && !detailed && h + a !== 1) return fail(res, 400, 'Choose win or loss');
         const shots = mt.report ? mt.report.screenshots : [];
         if (!shots.length) return fail(res, 400, 'Upload a screenshot of the result first');
-        mt.report = { by: school.id, homeScore: h, awayScore: a, note: str(b.note, 300), screenshots: shots, at: Date.now() };
+        mt.report = { by: school.id, homeScore: h, awayScore: a, note: str(b.note, 300), detailed, screenshots: shots, at: Date.now() };
         mt.status = 'pending'; save(); return send(res, 200, { ok: true });
       }
       if (m[2] === 'screenshot') {
