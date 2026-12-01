@@ -1,4 +1,4 @@
-FROM node:20-alpine
+FROM node:22-alpine
 WORKDIR /app
 COPY . .
 ENV DATA_DIR=/data PORT=3000

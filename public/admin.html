@@ -9,7 +9,7 @@
 <section class="card"><h2>3. Build brackets</h2><p>Creates a round-robin season for each title: teams are split into pods of up to 8 so everyone plays about one match a week for the chosen number of weeks. <b>Re-generating wipes that title's schedule and scores.</b></p><div id="gen"></div></section>
 <section class="card"><h2>State seeding</h2><p>Seeds come from the standings (points per match played, then game differential, then games won). Reorder by hand if you need to, then publish so schools and the public can see the state bracket.</p>
 <div class="tabs" id="stabs"></div><div id="seedBox"></div></section>
-<section class="card"><h2>4. Schools</h2><div class="tw" id="sch"></div><p class="row fit"><a class="btn" href="/api/admin/export.csv">Download all rosters (CSV)</a><a class="btn" href="/api/admin/seeding.csv">Download state seeds (CSV)</a></p></section>
+<section class="card"><h2>4. Schools</h2><div class="tw" id="sch"></div><p class="row fit"><a class="btn" href="/api/admin/export.csv">Download all rosters (CSV)</a><a class="btn" href="/api/admin/seeding.csv">Download state seeds (CSV)</a><a class="btn" href="/api/admin/backup.sqlite">Download database backup</a></p></section>
 <section class="card"><h2>5. Matches &amp; disputes</h2><label for="ft">Filter</label><select id="ft" style="max-width:240px"><option value="">Needs attention</option><option value="all">All</option></select><div class="tw" id="mt"></div></section></div></main>
 <script src="/common.js"></script><script>
 let D,SD,seedT='valorant';

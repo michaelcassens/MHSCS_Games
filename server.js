@@ -22,19 +22,21 @@ const TITLES = [
 const MAX_SUBS = 8;
 const titleOk = t => TITLES.some(x => x.id === t);
 
-// ---------- storage (atomic JSON file) ----------
-const DB_FILE = path.join(DATA_DIR, 'db.json');
-let db = { settings: { leagueName: 'Montana High School Championship Series', season: '2026-27', weeks: 7, startDate: '2027-01-11', matchDays: { valorant: 1, chess: 2, 'rocket-league': 3, 'overwatch-2': 4, smash: 4 }, autoConfirmHours: 72 }, schools: {}, matches: [], sessions: {} };
-try { db = Object.assign(db, JSON.parse(fs.readFileSync(DB_FILE, 'utf8'))); } catch (e) {}
+// ---------- storage (SQLite via store.js) ----------
+const store = require('./store.js').open(DATA_DIR);
+let db = store.load();
 if (!Object.keys(db.schools).length && !process.env.NO_SEED) {
   try { for (const r of JSON.parse(fs.readFileSync(path.join(__dirname, 'schools-seed.json'), 'utf8'))) { const id = crypto.randomBytes(6).toString('hex'); db.schools[id] = { id, name: r.name, city: r.city || '', username: null, status: 'unclaimed', advisor: { name: '', email: '', phone: '' }, contacts: [], titles: [], teams: [] }; } } catch (e) {}
 }
 // Attach bundled school logos (from schools-seed.json) to matching schools, including on an existing database.
 try { const seedList = JSON.parse(fs.readFileSync(path.join(__dirname, 'schools-seed.json'), 'utf8')); for (const r of seedList) { if (!r.logo) continue; const sc = Object.values(db.schools).find(x => x.name.toLowerCase() === r.name.toLowerCase()); if (sc && !sc.seedLogo) sc.seedLogo = r.logo; } } catch (e) {}
 db.seeding = db.seeding || {};
-let saveT = null;
-function save() { clearTimeout(saveT); saveT = setTimeout(() => { const t = DB_FILE + '.tmp'; fs.writeFileSync(t, JSON.stringify(db)); fs.renameSync(t, DB_FILE); }, 50); }
-process.on('SIGTERM', () => { try { fs.writeFileSync(DB_FILE, JSON.stringify(db)); } catch (e) {} process.exit(0); });
+let saveT = null, dirty = false;
+// save() marks data changed; it is written to SQLite (one transaction) right after the request finishes.
+function save() { dirty = true; clearTimeout(saveT); saveT = setTimeout(flushNow, 50); }
+function flushNow() { clearTimeout(saveT); if (!dirty) return; try { store.flush(db); dirty = false; } catch (e) { console.error('DATABASE WRITE FAILED:', e); } }
+for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { flushNow(); process.exit(0); });
+save(); flushNow(); // persist first-run seed data
 
 const uid = () => crypto.randomBytes(6).toString('hex');
 const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 20) || 'school';
@@ -271,6 +273,10 @@ async function api(req, res, url) {
       save(); return send(res, 200, { ok: true });
     }
     if (p === '/api/admin/seeding.csv') { const rows = [['Title', 'Seed', 'Team', 'School', 'Record', 'Pts']]; for (const t of TITLES) { const sd = db.seeding[t.id]; if (!sd) continue; seedingView(t.id, true).seeds.forEach(r => rows.push([t.name, r.seed, r.name, r.school, r.w + '-' + r.l, r.pts])); } return send(res, 200, toCsv(rows), 'text/csv', { 'Content-Disposition': 'attachment; filename="mhscs-state-seeds.csv"' }); }
+    if (p === '/api/admin/backup.sqlite') {
+      flushNow(); const tmp = path.join(DATA_DIR, `backup-${Date.now()}.tmp`);
+      try { store.backup(tmp); return send(res, 200, fs.readFileSync(tmp), 'application/octet-stream', { 'Content-Disposition': 'attachment; filename="mhscs-backup.sqlite"' }); } finally { try { fs.unlinkSync(tmp); } catch (e) {} }
+    }
     if (p === '/api/admin/export.csv') return send(res, 200, rosterRows(Object.values(db.schools)), 'text/csv', { 'Content-Disposition': 'attachment; filename="mhscs-all-rosters.csv"' });
     if (p === '/api/admin/credentials.csv') return fail(res, 410, 'Credentials are shown once at creation/reset and are not stored in readable form.');
     return fail(res, 404, 'Not found');
@@ -378,7 +384,7 @@ const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://x');
     if (url.pathname === '/healthz') return send(res, 200, 'ok', 'text/plain');
     if (req.method === 'OPTIONS') { res.writeHead(204, { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET' }); return res.end(); }
-    if (url.pathname.startsWith('/api/')) return await api(req, res, url);
+    if (url.pathname.startsWith('/api/')) { try { return await api(req, res, url); } finally { flushNow(); } }
     if (req.method !== 'GET') return fail(res, 405, 'Method not allowed');
     let rel = decodeURIComponent(url.pathname); if (rel === '/') rel = '/index.html'; else if (!path.extname(rel)) rel += '.html';
     const file = path.normalize(path.join(PUBLIC, rel));
@@ -389,4 +395,4 @@ const server = http.createServer(async (req, res) => {
   } catch (e) { if (e.code === 413 || e.code === 400) return fail(res, e.code, e.message); console.error(e); fail(res, 500, 'Server error'); }
 });
 if (require.main === module) server.listen(PORT, () => console.log('MHSCS league on http://localhost:' + PORT));
-module.exports = { server, generate, seedPairs, db: () => db };
+module.exports = { server, generate, seedPairs, flush: flushNow, db: () => db };

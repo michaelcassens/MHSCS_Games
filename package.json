@@ -1,1 +1,1 @@
-{ "name": "mhscs-league", "version": "1.0.0", "private": true, "scripts": { "start": "node server.js", "test": "node test.js", "seed": "node seed-demo.js" }, "engines": { "node": ">=18" } }
+{ "name": "mhscs-league", "version": "1.0.0", "private": true, "scripts": { "start": "node server.js", "test": "node test.js", "seed": "node seed-demo.js" }, "engines": { "node": ">=22.13" } }

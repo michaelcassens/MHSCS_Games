@@ -96,5 +96,27 @@ async function call(who, method, url, body, raw) {
   assert.equal(await tryReport('overwatch-2', { homeScore: 1, awayScore: 1 }), 400, 'OW no draw');
   assert.equal(await tryReport('overwatch-2', { homeScore: 4, awayScore: 0 }), 400, 'OW score needs scored flag; plain is win/loss');
   assert.equal(await tryReport('overwatch-2', { homeScore: 1, awayScore: 0 }), 200, 'OW plain win');
+  // --- SQLite persistence: a fresh process must see exactly what this one has ---
+  const { execFileSync } = require('child_process'), fsx = require('fs'), pathx = require('path');
+  const canon = "o=>JSON.stringify(o,(k,v)=>v===null||v===''||v===false?undefined:(v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort(([a],[b])=>a<b?-1:1)):v))";
+  const norm = eval(canon);
+  const childDump = dir => execFileSync(process.execPath, ['-e', `process.env.NO_SEED='1';const d=require('./server.js').db();const n=${canon};process.stdout.write(n({schools:d.schools,matches:d.matches,seeding:d.seeding,settings:d.settings}))`], { cwd: __dirname, env: Object.assign({}, process.env, { DATA_DIR: dir }), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  const live = require('./server.js'); live.flush();
+  const A = childDump(process.env.DATA_DIR), B = norm({ schools: live.db().schools, matches: live.db().matches, seeding: live.db().seeding, settings: live.db().settings });
+  if (A !== B) { let i = 0; while (A[i] === B[i]) i++; assert.fail('reloaded data differs near: ' + A.slice(Math.max(0, i - 60), i + 60) + ' | vs | ' + B.slice(Math.max(0, i - 60), i + 60)); }
+  // deletes persist (school + its teams/matches/players)
+  const victim = ov.schools[9]; await call('a', 'DELETE', '/api/admin/schools/' + victim.id);
+  live.flush(); const after = JSON.parse(childDump(process.env.DATA_DIR)); assert(!after.schools[victim.id], 'deleted school gone after restart');
+  assert.equal(Object.keys(after.schools).length, Object.keys(live.db().schools).length);
+  // admin backup is a real SQLite file
+  const bk = await fetch(base + '/api/admin/backup.sqlite', { headers: { cookie: cookie.a } }); const head = Buffer.from(await bk.arrayBuffer()).subarray(0, 15).toString(); assert.equal(head, 'SQLite format 3', 'backup is sqlite');
+  assert.equal((await fetch(base + '/api/admin/backup.sqlite')).status, 401, 'backup needs admin');
+  // old db.json is imported once, then renamed
+  const legacy = fsx.mkdtempSync(require('os').tmpdir() + '/mhscs-legacy-');
+  fsx.writeFileSync(pathx.join(legacy, 'db.json'), JSON.stringify({ settings: { leagueName: 'Old League', season: '2025', weeks: 6, startDate: '2026-01-12', matchDays: {}, autoConfirmHours: 72 }, sessions: {}, matches: [], seeding: {},
+    schools: { x1: { id: 'x1', name: 'Legacy HS', city: '', username: 'legacy', status: 'approved', advisor: { name: 'A', email: 'a@b.co', phone: '' }, contacts: [], titles: ['chess'], teams: [{ id: 't1', title: 'chess', name: 'Legacy Chess', roster: [{ name: 'Ann', sub: false }, { name: 'Bo', sub: true }] }] } } }));
+  const imp1 = JSON.parse(childDump(legacy)); assert.equal(imp1.schools.x1.teams[0].roster.length, 2); assert.equal(imp1.settings.leagueName, 'Old League');
+  assert(fsx.existsSync(pathx.join(legacy, 'db.json.imported')) && !fsx.existsSync(pathx.join(legacy, 'db.json')), 'legacy file renamed');
+  assert.equal(JSON.parse(childDump(legacy)).schools.x1.name, 'Legacy HS', 'imported data now lives in SQLite');
   console.log('all tests passed'); server.close(); process.exit(0);
 })().catch(e => { console.error(e); process.exit(1); });

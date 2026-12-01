@@ -29,6 +29,12 @@ Pages: `/` public standings · `/school` school portal · `/admin` league admin 
 
 Each team sets its starting lineup first, then adds up to 8 subs and can swap a sub into the lineup at any time. Sizes and scoring styles live in `TITLES` at the top of `server.js`.
 
+## Data storage (SQLite)
+Everything is stored in one SQLite file, `DATA_DIR/league.sqlite` (tables: schools, teams, players, matches, screenshots, sessions, seeding, settings), plus uploaded screenshots in `DATA_DIR/uploads/`. It uses Node's built-in `node:sqlite`, so **Node 22.13+** is required and there are still no npm dependencies. Writes happen in a transaction right after each change.
+- An old `db.json` from earlier versions is imported automatically on first start (and renamed `db.json.imported`).
+- **Backups:** Admin page → *Download database backup* (a consistent copy of the database; screenshots in `uploads/` are separate). If you copy files by hand, copy `league.sqlite*` (including the `-wal` file) together.
+- Run **one** server instance per database file.
+
 ## Logo
 Drop the official logo at `public/logo.png` (falls back to the placeholder `public/logo.svg`; also replace `logo.svg` for the share image).
 

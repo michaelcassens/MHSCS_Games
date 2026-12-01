@@ -7,6 +7,8 @@ services:
     healthCheckPath: /healthz
     plan: starter            # persistent disk needs a paid plan
     envVars:
+      - key: NODE_VERSION
+        value: "22"
       - key: DATA_DIR
         value: /data
       - key: TRUST_PROXY
